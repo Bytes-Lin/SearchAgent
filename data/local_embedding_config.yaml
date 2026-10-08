@@ -1,0 +1,24 @@
+version: 1
+
+# 所有相对路径都相对于本 YAML 文件所在目录解析。
+input_corpus: processed/corpus/local_documents.jsonl
+database_path: processed/chroma
+collection_name: local_documents
+
+embedding:
+  # Hugging Face 模型名称或本地模型路径。
+  model_name: Qwen/Qwen3-Embedding-0.6B
+  # 模型缓存目录；相对路径以本 YAML 所在目录为基准。
+  cache_dir: ../../model
+  # 可通过 CUDA_VISIBLE_DEVICES 选择物理 GPU，脚本内仍使用 cuda:0。
+  device: cuda:0
+  dtype: float16
+  # 单个文档的最大 token 数和模型推理 batch 大小。
+  max_length: 65536
+  batch_size: 16
+
+chroma:
+  # Qwen3 输出会先做 L2 归一化，这里使用 cosine 距离。
+  distance: cosine
+
+progress: true

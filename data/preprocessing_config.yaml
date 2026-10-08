@@ -1,0 +1,43 @@
+version: 1
+seed: 42
+progress: true
+output_dir: processed
+
+# selected: 只汇总最终入选 Episode 引用的文档（HotpotQA 仍包含入选题的干扰段落）。
+corpus_scope: selected
+
+# ChronoQA 当前只提供证据片段，不是完整网页正文。
+web_corpus_policy: evidence_passage_simulation
+include_source_refs: true
+
+inputs:
+  squad:
+    train: origin/squad/plain_text/train-*.parquet
+    validation: origin/squad/plain_text/validation-*.parquet
+  hotpotqa:
+    train: origin/hotpotqa/distractor/train-*.parquet
+    validation: origin/hotpotqa/distractor/validation-*.parquet
+  chronoqa:
+    files:
+      - origin/chronoqa/chronoqa.json
+  freshqa:
+    files:
+      - "origin/freshqa/FreshQA_v042126 - freshqa.csv"
+
+quotas:
+  squad:
+    train: {single: 400, multi: 0}
+    dev: {single: 40, multi: 0}
+    test: {single: 110, multi: 0}
+  hotpotqa:
+    train: {single: 0, multi: 500}
+    dev: {single: 0, multi: 60}
+    test: {single: 0, multi: 140}
+  chronoqa:
+    train: {single: 440, multi: 260}
+    dev: {single: 38, multi: 22}
+    test: {single: 95, multi: 55}
+  freshqa:
+    train: {single: 0, multi: 0}
+    dev: {single: 30, multi: 10}
+    test: {single: 60, multi: 40}

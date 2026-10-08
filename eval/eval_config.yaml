@@ -1,0 +1,70 @@
+# SearchAgent 本地推理与离线评分配置；两个阶段均默认读取本文件。
+# 推理：python -m eval.eval infer
+# 评分：python -m eval.eval score --run-dir <推理输出的 split 目录>
+# 如需使用其他配置文件，两个命令均可加 --config <路径>。
+# 下列相对路径以项目根目录 SearchAgent/ 为参照。
+
+# 数据划分：train、dev 或 test；读取对应的 episodes 和 labels JSONL。
+split: test
+# 数据根目录，期望包含 episodes/ 和 labels/ 子目录。
+data_dir: data/processed
+# 输出根目录；每次自动创建 output_dir/YYMMDD_HHMM/<split>/。
+# 推理保存 inference.jsonl、inference_manifest.json 和 config.yaml。
+# 评分保存 details.jsonl、summary.json 和 score_config.yaml。
+# 同一分钟重复运行会加 _01 等后缀，已有结果不会被覆盖。
+output_dir: eval/results
+# 本地知识库的 Chroma 持久化目录。
+database_path: data/processed/chroma
+# Hugging Face 模型缓存目录，同时供 Agent、Embedding 和相似度模型使用。
+cache_dir: ../model
+
+# Agent 使用的生成模型名称或本地模型路径。
+# 当前使用本机已缓存的 Qwen3-4B Instruct 权重。
+model_name: Qwen/Qwen3-4B-Instruct-2507
+# 单设备运行时指定设备，如 cuda:0 或 cpu；null 表示自动选 cuda:0/CPU。
+device: cuda:3
+# 多设备并行推理时填写互不重复的 CUDA 设备，如 [cuda:0, cuda:1]。
+# 与 device 二选一；null 表示不开启多设备并行。
+devices: null
+# 最多评测多少条样本；null 表示评测整个划分。
+limit: null
+
+# 每种任务中约 70% 样本提示优先信息来源，其余 30% 由 Agent 自行判断。
+guided_fraction: 0.7
+
+# 每条样本最多 8 轮 ReACT；若仍无最终答案，额外生成 1 次仅作答响应。
+max_turns: 8
+# 每轮模型生成最多输出多少个 token。
+max_new_tokens: 512
+# 单条工具返回内容保留的最大字符数，超出时截断为有效 JSON。
+max_observation_chars: 16000
+
+# Web 搜索每次返回最多 10 条；相关性不足时尝试下一个后端。
+# 自动路由：中文新闻 新浪→Bing，中文知识 Wikipedia→Bing；英文按新闻/知识在 Bing、Wikipedia 间选择。
+web_top_k: 10
+web_min_relevance_score: 0.55
+# 同站 HTTP 请求的最小间隔（秒）；新浪 429 后按此间隔重试一次。
+# 仅在同一评测进程内、同一主机名的请求间共享限速。
+web_request_interval: 3.0
+# 单次 HTTP 请求的连接/读取等待超时，单位秒；不是整次搜索的严格总时限。
+web_timeout: 10.0
+
+# 是否计算辅助指标：回答与参考答案的 Qwen3-Embedding 相似度。
+answer_similarity: true
+# 评分与推理在不同进程；评分模型依次加载到 cuda:3。
+similarity_device: cuda:0
+# Qwen3-Reranker-4B 为辅助分数。
+answer_rerank: true
+rerank_model_name: Qwen/Qwen3-Reranker-4B
+rerank_device: cuda:0
+rerank_max_length: 2048
+
+# 本地 Judge 使用同一 Qwen3-4B 权重，但只在独立评分进程加载。
+# accuracy 取 Judge 判定；原始判定写入 details.jsonl。
+answer_judge: true
+judge_model_name: Qwen/Qwen3-4B-Instruct-2507
+judge_device: cuda:0
+judge_max_tokens: 32
+
+# PyTorch 随机种子；不保证跨硬件或网络搜索结果完全可复现。
+seed: 42

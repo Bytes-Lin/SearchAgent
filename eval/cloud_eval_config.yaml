@@ -1,0 +1,66 @@
+# OpenAI 兼容 Chat Completions 云端模型评测配置。
+# 启动：python -m eval.cloud_eval；也可用 --config 指定另一份 YAML。
+# 相对路径以项目根目录 SearchAgent/ 为基准。密钥只从环境变量读取，不写入日志。
+
+# null 评测整个划分；可设为 10 先试跑少量样本。
+split: test
+limit: null
+# 每种任务中约 70% 样本提示优先信息来源，其余 30% 由 Agent 自行判断。
+guided_fraction: 0.7
+data_dir: data/processed
+# 每次输出到 output_dir/YYMMDD_HHMM/<split>/，并保存本配置快照。
+output_dir: eval/cloud_results
+database_path: data/processed/chroma
+cache_dir: ../model
+
+# 填写提供商的 API 根地址（通常以 /v1 结尾）和实际模型 ID。
+base_url: "http://localhost:8000/v1"
+model_name: "qwen"
+# 在 shell 中设置该环境变量；不要把真实密钥写进 YAML。
+api_key_env: OPENAI_API_KEY
+# 每个请求的超时、SDK 自动重试次数、并行 worker 间请求起始间隔（秒）。
+api_timeout: 60.0
+api_max_retries: 2
+api_request_interval: 0.5
+# 4 个 worker 并行运行 Agent；每个 worker 会加载一份本地搜索模型。
+parallel_workers: 4
+# 不同兼容服务接受的 token 上限参数不同，可选 max_tokens/max_completion_tokens。
+max_tokens_field: max_tokens
+# null 表示不传 temperature；推理模型可能不支持这个参数。
+temperature: null
+# 其他服务端专有选项；代码始终附加 chat_template_kwargs.enable_thinking: false。
+extra_body: {}
+
+# 本地检索和可选答案相似度的设备；null 自动选 cuda:0/CPU。
+local_device: cuda:5
+answer_similarity: true
+# 并行时显式使用 GPU，避免辅助指标退回 CPU。
+similarity_device: cuda:5
+
+# 云端评测额外记录 Qwen3-Reranker 的 yes/no 相关性分数，与 embedding 分数并存。
+# 模型 ID 也可改为已下载模型的本地绝对路径；null 复用 similarity_device。
+answer_rerank: true
+rerank_model_name: Qwen/Qwen3-Reranker-4B
+rerank_device: null
+rerank_max_length: 2048
+
+# LLM Judge 对比最终答案与任一 GT，仅输出 true/false；accuracy 使用该判定。
+# null 表示复用上方 model_name；判定无效/API 出错时计入分母但不计为正确。
+# 严格字符串匹配仍保存在 exact_match_accuracy，逐条原始输出保存在 llm_judge。
+answer_judge: true
+judge_model_name: null
+judge_max_tokens: 32
+
+# 最多 8 轮 ReACT；若仍无最终答案，额外生成 1 次仅作答响应。
+max_turns: 8
+max_new_tokens: 512
+max_observation_chars: 16000
+# Web 搜索每次返回最多 10 条；相关性不足时尝试下一个后端。
+# 自动路由：中文新闻 新浪→Bing，中文知识 Wikipedia→Bing；英文按新闻/知识在 Bing、Wikipedia 间选择。
+web_top_k: 10
+web_min_relevance_score: 0.55
+# 同站请求至少间隔 3 秒；新浪 429 间隔后重试一次，再视结果走 Bing。
+web_request_interval: 3.0
+web_timeout: 10.0
+# 仅控制本地随机性；云端服务未必支持完全可复现。
+seed: 42

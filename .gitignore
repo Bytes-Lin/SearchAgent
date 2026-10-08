@@ -1,0 +1,51 @@
+# Datasets and generated corpora / vector databases.
+/data/*
+!/data/*.py
+!/data/*.yaml
+!/data/*.yml
+!/data/*.md
+
+# Evaluation outputs, inference logs and model comparisons.
+/eval/results/
+/eval/cloud_results/
+/eval/rerank_comparisons/
+*.jsonl
+*.parquet
+*.arrow
+*.csv
+*.tsv
+
+# Model weights, checkpoints and database files.
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.sqlite
+*.sqlite3
+*.db
+
+# Python caches, temporary backups and local editor settings.
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.vscode/
+*.orig
+*.rej
+*.bak
+*~
+.venv/
+venv/
+
+# Local credentials and agent environment metadata.
+.env
+.env.*
+!.env.example
+.aws/
+.agents/
+.codex/
+*.pem
+*.key
